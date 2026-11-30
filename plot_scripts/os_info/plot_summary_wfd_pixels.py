@@ -216,8 +216,10 @@ def slices(data,var='pixDec',varb='Dec',
     nvisits_min = data[idx]['nvisits'].min()
     
     ref_med = {}
+    ref_mean = {}
     for vv in varsum:
         ref_med[vv] = data[vv].median()
+        ref_mean[vv] = data[vv].mean()
     
     res = pd.DataFrame()
     
@@ -230,7 +232,7 @@ def slices(data,var='pixDec',varb='Dec',
             dd[vv] = [int(gr[vv].sum())]
             #dd[vv] = [grb[vv].mean()]
             dd['{}_std'.format(vv)] = [gr[vv].std()]
-            dd['diff_{}'.format(vv)] = [gr[vv].median()-ref_med[vv]]
+            dd['diff_{}'.format(vv)] = [gr[vv].mean()-ref_mean[vv]]
             """
             dd['frac_{}'.format(vv)] = [100.*gr[vv].sum()/nvisits_sum]
             dd['diff_{}'.format(vv)] = [gr[vv].median()-nvisits_med]
@@ -286,8 +288,10 @@ def slices_ra(data,var='pixDec',varb='Dec',
     nvisits_min = data[idx]['nvisits'].min()
     
     ref_med = {}
+    ref_mean = {}
     for vv in varsum:
         ref_med[vv] = data[vv].median()
+        ref_mean[vv] = data[vv].mean()
         
     print(data.name,ref_med)
     
@@ -312,7 +316,7 @@ def slices_ra(data,var='pixDec',varb='Dec',
                 dd[vv] = [int(grb[vv].sum())]
                 #dd[vv] = [grb[vv].mean()]
                 dd['{}_std'.format(vv)] = [grb[vv].std()]
-                dd['diff_{}'.format(vv)] = [grb[vv].median()/ref_med[vv]]
+                dd['diff_{}'.format(vv)] = [grb[vv].mean()/ref_mean[vv]]
                 """
                 dd['frac_{}'.format(vv)] = [100.*gr[vv].sum()/nvisits_sum]
                 dd['diff_{}'.format(vv)] = [gr[vv].median()-nvisits_med]
@@ -322,6 +326,8 @@ def slices_ra(data,var='pixDec',varb='Dec',
             rr = pd.DataFrame.from_dict(dd)
             
             res = pd.concat((res,rr))
+    
+    print(res)
     
     return res
 
@@ -530,7 +536,7 @@ def dec_extension(grp,thresh=20,varx='diff_nvisits'):
     
         df = pd.DataFrame(ro,columns=['id_stripe','stripe_depth','dec_min','dec_max'])
     
-    
+        print('stripes',grp.name,df)
         nstripes = len(df)
         stripe_depth_max = df['stripe_depth'].max()
         stripe_depth_min = df['stripe_depth'].min()
@@ -593,6 +599,52 @@ def plot_summary_slices(df, config,xvar='year',xleg='year',
     ax.legend(bbox_to_anchor=(1.0, 0.7),
               ncol=1, fontsize=12, frameon=False)
 
+def year_type(grp,col='ra_slice'):
+    
+    nstripes = grp['nstripes'].sum()
+    
+    year_type = 'unknown'
+    
+    if nstripes == 0:
+        year_type = 'uniform'
+    else:
+        idxa = grp[col] == 0
+        nstripes_a = int(grp[idxa]['nstripes'].mean())
+        idxb = grp[col] == 180
+        nstripes_b = int(grp[idxb]['nstripes'].mean())
+        
+        if nstripes_a >0 and  nstripes_b>0:
+            year_type='rolling'
+        else:
+            year_type = 'half-rolling'
+            
+    res = pd.DataFrame([year_type],columns=['year_type'])
+    
+    return res
+        
+def ana_years(grp):
+    
+    year_types = ['uniform','half-rolling','rolling']
+    
+    grp = grp.sort_values(by=['year'])
+    grp['year'] = grp['year'].astype(int)
+    grp['year'] = grp['year'].astype(str)
+    
+    tt = []
+    for yt in year_types:
+        idx = grp['year_type'] == yt
+        sel = grp[idx]
+        rr = ','.join(sel['year'].to_list())
+        tt.append(rr)
+        
+    rb = [tt]
+    
+    res = pd.DataFrame(rb,columns=year_types)
+    
+    return res
+    
+        
+    
 
 parser = OptionParser(description='Script to plot pixel level OS infos')
 
@@ -689,15 +741,19 @@ if 'slices' in plots:
         if opo > 0.:
            add_figtit = '$RA \geq 180$ deg' 
         
-        plot_slices_db(res[idxc],yvar='diff_nvisits',
-                       yleg='$\Delta N_{visits}$',
+        plot_slices_db(res[idxc],yvar='diff_density',
+                       #yleg='$\Delta N_{visits}$',
+                       yleg='$\Delta N_{visits}^{density}$',
                        add_figtit=add_figtit)
     
     #analyze the slices
     resb = pd.DataFrame()
     for opo in [0.,180.]:
         idxc = res['RA_min']==opo
-        resc = res[idxc].groupby(cols).apply(lambda x: dec_extension(x,thresh=1.1),
+        print('ra_min',opo)
+        resc = res[idxc].groupby(cols).apply(lambda x: dec_extension(x,
+                                                                     thresh=1.2,
+                                                                     varx='diff_density'),
                                               include_groups=False).reset_index()
         resc['ra_slice'] = opo
         
@@ -707,12 +763,24 @@ if 'slices' in plots:
     
     ra_slice = resb['ra_slice'].unique()
     
+    
     for ra in ra_slice:
         idd = resb['ra_slice'] == ra 
         add_figtit = '$RA \leq 180$ deg'
         if ra > 0.:
            add_figtit = '$RA \geq 180$ deg'
         plot_summary_slices(resb[idd],conf,add_figtit=add_figtit)
+        
+    #summary -  grab year types (uniform, 1/2 rolling, rolling)
+    resc = resb.groupby(cols).apply(lambda x: year_type(x),
+                                    include_groups=False).reset_index()
+    
+    print(resc)
+    
+    resfi = resc.groupby(['dbName']).apply(lambda x:ana_years(x),
+                                           include_groups=False).reset_index()
+    
+    print(resfi)
     """
     plot_summary_slices(resb,conf,yvar='stripe_depth_max',yleg='depth max')
     plot_summary_slices(resb,conf,yvar='stripe_depth_min',yleg='depth min')
