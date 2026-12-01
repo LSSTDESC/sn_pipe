@@ -21,7 +21,7 @@ Options:
   --config=CONFIG       plots to display
                         [config_ana_selplot_fbs_5.3_nov2026.csv]
 
-<pre>
+</pre>
 
 #### Results
 
