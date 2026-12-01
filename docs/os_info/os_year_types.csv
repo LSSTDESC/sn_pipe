@@ -1,0 +1,9 @@
+dbName,uniform,half-rolling,rolling
+baseline,1,"7,10","2,3,4,5,6,8,9"
+delay_roll,1,"2,5,10","3,4,6,7,8,9"
+desi_stripes_delayed,1,"7,10","2,3,4,5,6,8,9"
+desi_stripes,1,"7,10","2,3,4,5,6,8,9"
+desi_tskr,10,----,"1,2,3,4,5,6,7,8,9"
+double_stripes_timing_bands,10,----,"1,2,3,4,5,6,7,8,9"
+three_stripes_kr,----,----,"1,2,3,4,5,6,7,8,9,10"
+three_stripes_or,10,----,"1,2,3,4,5,6,7,8,9"

@@ -11,3 +11,4 @@ Two steps:
 
 - [histograms and Mollweid view](usage_plot_pixel.md)
 - [summary: survey area, cadence, ...](usage_plot_pixel_summary.md)
+- [WFD summary: year types (uniform, rolling,...)](usage_pixel_wfd_years.md)
