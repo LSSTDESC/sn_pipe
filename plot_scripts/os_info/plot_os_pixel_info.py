@@ -128,7 +128,8 @@ def print_pixel_info(sel, healpixID):
     print(selnc[['healpixID', 'pixRA', 'pixDec', 'nvisits', 'cadence', 'season']])
 
     
-def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min):
+def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min,
+                   timescale='year'):
     """
     Function to display Mollweid plots for a set of variavles
 
@@ -146,7 +147,8 @@ def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min):
     """
 
     for vv in var_to_plot:
-        plot_mollviews_db(sel,vv,seasons,yleg=dict_leg[vv])
+        plot_mollviews_db(sel,vv,seasons,yleg=dict_leg[vv],
+                          timescale=timescale)
        
 def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
                       nvisits_10yrs_min=0):
@@ -194,9 +196,21 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
     for dbName in dbNames:
         idx = sel['dbName'] == dbName
         selb=sel[idx]
+        
+
+        rseasons = seasons        
+        if timescale == 'year_frac':
+            rseasons = []
+            for seas in seasons:
+                rr = np.arange(seas-1+0.1,seas+0.1,0.1)
+                rseasons+= np.around(rr,2).tolist()
+            
+        print('allo',rseasons)
+       
         plotMollview_seasons(nside, selb, dbName,
                              yvar=vv, yleg=dict_leg[vv],
-                             op=op, seasons=seasons,outDir=mollview_outDir)
+                             op=op, seasons=rseasons,timescale=timescale,
+                             outDir=mollview_outDir)
         
     ## add the diff
     
@@ -557,6 +571,30 @@ def tag_hotspot(df,ra=224,dec=-29,width=20.,varx='nvisits'):
         
     plt.show()
     
+def correct_year_frac(sel):
+    
+    if 'year_frac' in sel.columns:
+        sel['year_frac'] -= 1
+        sel['year'] = sel['year'].astype(float)
+        sel = sel.round({'year':1,'year_frac':1})
+    
+    return sel
+    
+def sel_years(sel):
+    
+    if 'year_frac' in sel.columns:
+        #tag_hotspot(sel)
+
+        #plot_nvisits_cumsum(sel)
+
+        #remove hot spots
+        print(sel[['year_frac','year']])
+
+        idx = sel['year_frac'] == sel['year']
+        sel = sel[idx]
+        
+    return sel
+    
     
 parser = OptionParser(description='Script to plot pixel level OS infos')
 
@@ -608,6 +646,9 @@ parser.add_option('--ebvofMW_max', type=float,
 parser.add_option('--show_plot', type=int,
                   default=1,
                   help='to display the plots [%default]')
+parser.add_option('--year_frac', type=int,
+                  default=0,
+                  help='to display the plots [%default]')
 
 opts, args = parser.parse_args()
 
@@ -628,6 +669,7 @@ nvisits_10yrs_min=opts.nvisits_10yrs_min
 nvisits_10yrs_max=opts.nvisits_10yrs_max
 show_plot = opts.show_plot
 ebvofMW_max = opts.ebvofMW_max
+year_frac = opts.year_frac
 
 if '-' in seasons:
     cad_brk = seasons.split('-')
@@ -678,23 +720,29 @@ idx &= df[timescale] < 12
 idx &= df['cadence'] > 0.
 
 sel = df[idx]
+print('ici',sel['year'].unique())
 
-#tag_hotspot(sel)
+sel = correct_year_frac(sel)
 
-#plot_nvisits_cumsum(sel)
+if year_frac != 1:
+    sel = sel_years(sel)
 
-#remove hot spots
-hot_pixels = high_nvisits_pixels(sel,thresh_10yrs=nvisits_10yrs_max)
+print('allo',len(sel),sel['year'].unique())
+selb = sel_years(sel)
+hot_pixels = high_nvisits_pixels(selb,thresh_10yrs=nvisits_10yrs_max)
 
+print('allob',len(hot_pixels))
 idx = sel['healpixID'].isin(hot_pixels)
 
 hot_spots = sel[idx]
 
 sel = sel[~idx]
+
+print('alloc',len(sel),sel['year'].unique()) 
+
+#idx = sel['nvisits'] <= 200
    
-idx = sel['nvisits'] <= 200
-   
-sel = sel[idx]
+#sel = sel[idx]
 print('hot spots',len(hot_spots))
 #add nvisits_10 yrs
 ccols = ['healpixID','dbName']
@@ -743,7 +791,12 @@ if 'gen_plots' in plots:
                            timescale=timescale)
 
 if 'mollview' in plots:
-    plot_mollviews(sel,seasons,mollview_var,nvisits_10yrs_min)
+    sel['year'] = sel['year'].astype(int)
+    tscale = timescale
+    if year_frac:
+        tscale = 'year_frac'
+    plot_mollviews(sel,seasons,mollview_var,nvisits_10yrs_min,
+                   timescale=tscale)
             
 
 if 'hist' in plots:
