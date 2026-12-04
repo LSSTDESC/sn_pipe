@@ -194,10 +194,10 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
     
     dbNames = sel['dbName'].unique()
      
+    numfig = 0
     for dbName in dbNames:
         idx = sel['dbName'] == dbName
         selb=sel[idx]
-        
 
         rseasons = seasons        
         if timescale == 'year_frac':
@@ -207,12 +207,23 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
                 rseasons+= np.around(rr,2).tolist()
             
         print('allo',rseasons)
-       
+        outDirb = figDir
+        if figDir != 'None':
+            outDirb = '{}/{}'.format(figDir,dbName)
+            checkDir(outDirb)
+        
         plotMollview_seasons(nside, selb, dbName,
                              yvar=vv, yleg=dict_leg[vv],
                              op=op, seasons=rseasons,timescale=timescale,
-                             outDir=figDir)
-        
+                             outDir=outDirb,numfig=numfig)
+        if movieDir != 'None':
+            checkDir(movieDir)
+            import os
+            cmd = 'ffmpeg -r 1 -f image2 -s 1920x1080 -i {}/fig_%03d.png -vcodec libx264 -crf 25  -pix_fmt yuv420p {}/{}.mp4 -y'.format(
+             outDirb, movieDir, dbName)
+            os.system(cmd)
+            
+            
     ## add the diff
     
     if len(dbNames) ==2:
@@ -731,25 +742,20 @@ idx &= df[timescale] < 12
 idx &= df['cadence'] > 0.
 
 sel = df[idx]
-print('ici',sel['year'].unique())
 
 sel = correct_year_frac(sel)
 
 if year_frac != 1:
     sel = sel_years(sel)
 
-print('allo',len(sel),sel['year'].unique())
 selb = sel_years(sel)
 hot_pixels = high_nvisits_pixels(selb,thresh_10yrs=nvisits_10yrs_max)
 
-print('allob',len(hot_pixels))
 idx = sel['healpixID'].isin(hot_pixels)
 
 hot_spots = sel[idx]
 
 sel = sel[~idx]
-
-print('alloc',len(sel),sel['year'].unique()) 
 
 #idx = sel['nvisits'] <= 200
    
