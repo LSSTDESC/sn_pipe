@@ -12,6 +12,7 @@ from sn_plotter_metrics.plot4metric import multiplot_dist
 from sn_plotter_metrics.plot4metric import plotMollview_seasons
 from sn_plotter_os_info.os_info_util import load_sel_dust
 import numpy as np
+import healpy as hp
 #import glob
 
 
@@ -127,6 +128,55 @@ def print_pixel_info(sel, healpixID):
     selnc = sel[idxb]
     print(selnc[['healpixID', 'pixRA', 'pixDec', 'nvisits', 'cadence', 'season']])
 
+def plot_survey_area(df,pixArea=0.5):
+    
+    #get the ten years survey
+    sel = df.groupby(['healpixID','dbName'])['nvisits'].sum().reset_index()
+    
+    rarea = []
+    dbNames = sel['dbName'].unique()
+    for dbName in dbNames:
+        idx = sel['dbName'] == dbName
+        selb=sel[idx]
+
+        npixels = len(selb['healpixID'].unique())
+        area = npixels*pixArea
+        nvisits_med = selb['nvisits'].median()
+        density = selb['nvisits'].sum()/area
+        rarea.append((dbName,int(area),nvisits_med,density))
+    
+    res = pd.DataFrame(rarea,columns=['dbName',
+                                     'survey_area','nvisits_med',
+                                     'visit_density'])
+    
+    fig, ax = plt.subplots(figsize=(12,8))
+    
+    
+    
+    mmarkers = ['o','s','P']*2
+    ccolors = ['k','r','b','g','m','brown']
+    
+    mm = dict(zip(dbNames,mmarkers))
+    colors = dict(zip(dbNames,ccolors))
+    
+    res = res.sort_values(by='nvisits_med',ascending=False)
+    xvar = 'survey_area'
+    yvar = 'nvisits_med'
+    
+    dbNames = res['dbName'].unique()
+    for dbName in dbNames:
+        idx = res['dbName'] == dbName
+        selv = res[idx]
+        dbNameb= dbName.split('_10yrs')[0]
+        ax.plot(selv[xvar],selv[yvar],
+                marker=mm[dbName],color=colors[dbName],linestyle='None',
+                label=dbNameb)
+    
+    ax.set_ylabel(r'$N_{visits}$ [10 yrs]')
+    ax.set_xlabel(r'survey area [deg$^{2}$]')
+    ax.grid(visible=True)
+    
+    ax.legend(loc=(0.05, 1.02), ncol=len(dbNames),fontsize=12,frameon=False)
     
 def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min,
                    timescale='year',figDir='None',movieDir='None'):
@@ -152,7 +202,8 @@ def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min,
                           figDir=figDir,movieDir=movieDir)
        
 def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
-                      nvisits_10yrs_min=0,figDir='None',movieDir='None'):
+                      nvisits_10yrs_min=0,figDir='None',
+                      movieDir='None'):
     """
     Function to display mollview plots for OS
 
@@ -195,6 +246,7 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
     dbNames = sel['dbName'].unique()
      
     numfig = 0
+    
     for dbName in dbNames:
         idx = sel['dbName'] == dbName
         selb=sel[idx]
@@ -407,6 +459,8 @@ def plot_histos_db(df,varx,fig=None,ax=None,figtit='',outDir='None',outName=''):
         axb.set_xlabel(r'{}'.format(xlab))
         axb.set_ylabel(r'Number of entries')
         
+        print('med diff',newvar,df_m[newvar].median(),
+              df_m[newvar].mean(),df_m[newvar].std())
         if outName != '':
             plt.savefig('{}/diff_{}.png'.format(outDir,outName))
             
@@ -617,7 +671,7 @@ parser.add_option('--dbDir', type=str, default='../test_metric',
 parser.add_option('--nside', type=int, default=128,
                   help='healpix nside parameter [%default]')
 parser.add_option('--plots', type=str,
-                  default='gen_plots,mollview,hist',
+                  default='gen_plots,mollview,hist,survey_area',
                   help='plots to show [%default]')
 parser.add_option('--seasons', type=str,
                   default='1-5',
@@ -810,6 +864,7 @@ if 'gen_plots' in plots:
 if 'mollview' in plots:
     sel['year'] = sel['year'].astype(int)
     tscale = timescale
+    
     if year_frac:
         tscale = 'year_frac'
     plot_mollviews(sel,seasons,mollview_var,nvisits_10yrs_min,
@@ -821,7 +876,10 @@ if 'mollview' in plots:
 if 'hist' in plots:
     plot_histos(hist_var,sel,seasons)
     #plot_vs(sel,'nvisits','ebvofMW',seasons)
-    
+   
+if 'survey_area' in plots:
+    pixArea = hp.nside2pixarea(nside, degrees=True)
+    plot_survey_area(sel,pixArea)
 
 """
 print_pixel_info(sel, 109384)
