@@ -129,7 +129,7 @@ def print_pixel_info(sel, healpixID):
 
     
 def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min,
-                   timescale='year'):
+                   timescale='year',figDir='None',movieDir='None'):
     """
     Function to display Mollweid plots for a set of variavles
 
@@ -148,10 +148,11 @@ def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min,
 
     for vv in var_to_plot:
         plot_mollviews_db(sel,vv,seasons,yleg=dict_leg[vv],
-                          timescale=timescale)
+                          timescale=timescale,
+                          figDir=figDir,movieDir=movieDir)
        
 def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
-                      nvisits_10yrs_min=0):
+                      nvisits_10yrs_min=0,figDir='None',movieDir='None'):
     """
     Function to display mollview plots for OS
 
@@ -210,7 +211,7 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
         plotMollview_seasons(nside, selb, dbName,
                              yvar=vv, yleg=dict_leg[vv],
                              op=op, seasons=rseasons,timescale=timescale,
-                             outDir=mollview_outDir)
+                             outDir=figDir)
         
     ## add the diff
     
@@ -649,6 +650,15 @@ parser.add_option('--show_plot', type=int,
 parser.add_option('--year_frac', type=int,
                   default=0,
                   help='to display the plots [%default]')
+parser.add_option('--movie', type=int,
+                  default=0,
+                  help='to make a movie (Mollweid) [%default]')
+parser.add_option('--mollFigDir', type=str,
+                  default='None',
+                  help='Mollweid fig dir[%default]')
+parser.add_option('--movieDir', type=str,
+                  default='None',
+                  help='movie dir[%default]')
 
 opts, args = parser.parse_args()
 
@@ -670,6 +680,7 @@ nvisits_10yrs_max=opts.nvisits_10yrs_max
 show_plot = opts.show_plot
 ebvofMW_max = opts.ebvofMW_max
 year_frac = opts.year_frac
+movieDir = opts.movieDir
 
 if '-' in seasons:
     cad_brk = seasons.split('-')
@@ -796,7 +807,8 @@ if 'mollview' in plots:
     if year_frac:
         tscale = 'year_frac'
     plot_mollviews(sel,seasons,mollview_var,nvisits_10yrs_min,
-                   timescale=tscale)
+                   timescale=tscale,
+                   figDir=mollview_outDir,movieDir=movieDir)
             
 
 if 'hist' in plots:
