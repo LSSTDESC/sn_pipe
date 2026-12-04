@@ -809,6 +809,7 @@ if 'mollview' in plots:
     plot_mollviews(sel,seasons,mollview_var,nvisits_10yrs_min,
                    timescale=tscale,
                    figDir=mollview_outDir,movieDir=movieDir)
+    
             
 
 if 'hist' in plots:
