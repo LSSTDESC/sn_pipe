@@ -72,7 +72,7 @@ for i, row in dbs.iterrows():
     procDict['outDir'] = '{}/{}'.format(outDir, row['dbName'])
     procName = 'WFD_pixels_{}'.format(row['dbName'])
 
-    mybatch = BatchIt(processName=procName, time=proctime, mem=procmem)
+    #mybatch = BatchIt(processName=procName, time=proctime, mem=procmem)
 
     for j in range(len(RAs)-1):
         RA_min = RAs[j]
@@ -81,6 +81,8 @@ for i, row in dbs.iterrows():
         RA_min = np.round(RA_min, 2)
         RA_max = np.round(RA_max, 2)
 
+        procNameb = '{}_{}_{}'.format(procName,RA_min,RA_max)
+        mybatch = BatchIt(processName=procNameb, time=proctime, mem=procmem)
         procDict['RAmin'] = RA_min
         procDict['RAmax'] = RA_max
         procDict['prodID'] = '{}_{}_{}'.format(procName, RA_min, RA_max)
@@ -90,8 +92,8 @@ for i, row in dbs.iterrows():
 
         mybatch.add_batch(scriptref, procDict)
 
-    # go for batch
-    if procmode == 'batch':
-        mybatch.go_batch()
-    else:
-        print('bash script', ' available in ', mybatch.scriptDir)
+        # go for batch
+        if procmode == 'batch':
+            mybatch.go_batch()
+        else:
+            print('bash script', ' available in ', mybatch.scriptDir)
