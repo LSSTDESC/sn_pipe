@@ -14,6 +14,59 @@ import numpy as np
 import healpy as hp
 from sn_plotter_os_info import plt
 
+
+def correct_year_frac(sel):
+    """
+    rounding year frac
+
+    Parameters
+    ----------
+    sel : pandas df
+        Data to process.
+
+    Returns
+    -------
+    sel : pandas df
+        Output data.
+
+    """
+    
+    if 'year_frac' in sel.columns:
+        sel['year_frac'] -= 1
+        sel['year'] = sel['year'].astype(float)
+        sel = sel.round({'year':1,'year_frac':1})
+    
+    return sel
+    
+def sel_years(sel):
+    """
+    year selection
+
+    Parameters
+    ----------
+    sel : pandas df
+        Data to process.
+
+    Returns
+    -------
+    sel : pandas df
+        Data to process.
+
+    """
+    
+    if 'year_frac' in sel.columns:
+        #tag_hotspot(sel)
+
+        #plot_nvisits_cumsum(sel)
+
+        #remove hot spots
+        print(sel[['year_frac','year']])
+
+        idx = sel['year_frac'] == sel['year']
+        sel = sel[idx]
+        
+    return sel
+
 def nvisits_survey(grp,timescale='year'):
     """
     total number of visits
@@ -171,9 +224,6 @@ def plot_nvisits(df):
     plot_vs(res,'dbName_red','','nvisits_10yrs_mean',
             '$N_{visits}$ [10 yrs]','nvisits_10yrs_std')
 
-
-
-
         
 def plot_dec_slices_db(df,dbName='baseline_v5.3.7_10yrs',
                        year=1,
@@ -280,7 +330,10 @@ idx &= df['year'] >=1
 #idx &= df['cadence'] <= 4
 
 df = df[idx]
-    
+#select years only
+df = correct_year_frac(df)
+df = sel_years(df)
+
 df['density'] = df['nvisits']/pixSize
 
 #print(df.columns)
@@ -298,11 +351,21 @@ nvisits = multiproc(df['dbName'].unique(),
 cols = ['dbName','healpixID']
 df = df.merge(nvisits,left_on=cols,right_on=cols)
 
+
+
 #select pixels with at 400<nvisits_10yrs < 1200
 
-idx = df['nvisits_10yrs'] >= 400
+idx = df['nvisits_10yrs'] >= 600
 idx &= df['nvisits_10yrs'] <= 1200
+idx &= df['nvisits'] <= 200
 #idx &= df['year'] == 9
+"""
+fig, ax = plt.subplots()
+
+ax.hist(df['nvisits'],histtype='step',bins=30)
+
+plt.show()
+"""
 
 df = df[idx]
 

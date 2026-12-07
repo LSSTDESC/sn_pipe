@@ -299,7 +299,9 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
                              op=op, seasons=seasons,
                              outDir=mollview_outDir,themin=np.min(ddb[newvar]))
     
-def high_nvisits_pixels(sel,varx='nvisits',thresh_10yrs=2000):
+def high_nvisits_pixels(sel,varx='nvisits',
+                        thresh_10yrs=2000,
+                        thresh_year=200):
     """
     Function to grab the list of hot pixels
 
@@ -311,6 +313,8 @@ def high_nvisits_pixels(sel,varx='nvisits',thresh_10yrs=2000):
         x-axis variable. The default is 'nvisits'.
     thresh_10yrs : int, optional
         max number of visits for ten years. The default is 2000.
+    thresh_year: int, optional.
+        max number of visits per year. The default is 200.
 
     Returns
     -------
@@ -318,6 +322,9 @@ def high_nvisits_pixels(sel,varx='nvisits',thresh_10yrs=2000):
         list of healpixIDs.
 
     """
+    
+    idx = sel['nvisits'] <= thresh_year
+    sel = sel[idx]
     
     sel = sel.groupby(['healpixID','dbName'])[varx].sum().reset_index()
     
@@ -638,7 +645,20 @@ def tag_hotspot(df,ra=224,dec=-29,width=20.,varx='nvisits'):
     plt.show()
     
 def correct_year_frac(sel):
-    
+    """
+    rounding year frac
+
+    Parameters
+    ----------
+    sel : pandas df
+        Data to process.
+
+    Returns
+    -------
+    sel : pandas df
+        Output data.
+
+    """    
     if 'year_frac' in sel.columns:
         sel['year_frac'] -= 1
         sel['year'] = sel['year'].astype(float)
@@ -647,7 +667,20 @@ def correct_year_frac(sel):
     return sel
     
 def sel_years(sel):
-    
+    """
+    year selection
+
+    Parameters
+    ----------
+    sel : pandas df
+        Data to process.
+
+    Returns
+    -------
+    sel : pandas df
+        Data to process.
+
+    """
     if 'year_frac' in sel.columns:
         #tag_hotspot(sel)
 
@@ -706,6 +739,9 @@ parser.add_option('--nvisits_10yrs_max', type=int,
 parser.add_option('--nvisits_10yrs_min', type=int,
                   default=0,
                   help='min nvisits after 10 yrs  [%default]')
+parser.add_option('--nvisits_year_max', type=int,
+                  default=175,
+                  help='max nvisits per yixel/year  [%default]')
 parser.add_option('--ebvofMW_max', type=float,
                   default=0.25,
                   help='max E(B-V) [%default]')
@@ -742,6 +778,7 @@ mollview_outDir = opts.mollview_outDir
 histo_outDir = opts.histo_outDir
 nvisits_10yrs_min=opts.nvisits_10yrs_min
 nvisits_10yrs_max=opts.nvisits_10yrs_max
+nvisits_year_max = opts.nvisits_year_max
 show_plot = opts.show_plot
 ebvofMW_max = opts.ebvofMW_max
 year_frac = opts.year_frac
@@ -803,7 +840,9 @@ if year_frac != 1:
     sel = sel_years(sel)
 
 selb = sel_years(sel)
-hot_pixels = high_nvisits_pixels(selb,thresh_10yrs=nvisits_10yrs_max)
+hot_pixels = high_nvisits_pixels(selb,
+                                 thresh_10yrs=nvisits_10yrs_max,
+                                 thresh_year=nvisits_year_max)
 
 idx = sel['healpixID'].isin(hot_pixels)
 
@@ -811,9 +850,9 @@ hot_spots = sel[idx]
 
 sel = sel[~idx]
 
-#idx = sel['nvisits'] <= 200
+idx = sel['nvisits'] <= nvisits_year_max
    
-#sel = sel[idx]
+sel = sel[idx]
 print('hot spots',len(hot_spots))
 #add nvisits_10 yrs
 ccols = ['healpixID','dbName']
@@ -825,6 +864,7 @@ sel = sel.merge(selb,left_on=ccols,right_on=ccols)
 idx = sel['nvisits_10yrs'] >= nvisits_10yrs_min
 sel = sel[idx]
 
+print(sel.columns)
 bands = 'ugrizy'
 vvar = ['cadence', 'nvisits', 'm5_i','nvisits_night']
 for b in bands:
