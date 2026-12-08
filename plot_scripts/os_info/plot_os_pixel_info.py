@@ -178,7 +178,7 @@ def plot_survey_area(df,pixArea=0.5):
     
     ax.legend(loc=(0.05, 1.02), ncol=len(dbNames),fontsize=12,frameon=False)
     
-def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min,
+def plot_mollviews(sel,dbNames,seasons,var_to_plot,nvisits_10yrs_min,
                    timescale='year',figDir='None',movieDir='None'):
     """
     Function to display Mollweid plots for a set of variavles
@@ -197,11 +197,11 @@ def plot_mollviews(sel,seasons,var_to_plot,nvisits_10yrs_min,
     """
 
     for vv in var_to_plot:
-        plot_mollviews_db(sel,vv,seasons,yleg=dict_leg[vv],
+        plot_mollviews_db(sel,vv,dbNames,seasons,yleg=dict_leg[vv],
                           timescale=timescale,
                           figDir=figDir,movieDir=movieDir)
        
-def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
+def plot_mollviews_db(sel,vv,dbNames,seasons,yleg='',timescale='year',
                       nvisits_10yrs_min=0,figDir='None',
                       movieDir='None'):
     """
@@ -213,8 +213,8 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
         Data to plot.
     vv : str
         variable to plot.
-    seasons : list(int) or list(str)
-        seasons to plot.
+    seasons : dict(list(int)) or dict(list(str))
+        seasons to plot (defined per os).
     yleg : str, optional
         y-axis legend. The default is ''.
     timescale : str, optional
@@ -225,17 +225,9 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
     None.
 
     """
+    #check 10yrs survey and estimate data accordingly
     
-    if seasons == '10yrs':
-        if vv.split('_')[0] =='nvisits':
-            sel = sel.groupby(['healpixID','dbName'])[vv].sum().reset_index()
-        if vv.split('_')[0] =='cadence':
-            idx = sel[vv] < 30
-            idx &= sel[vv] > 0
-            sel = sel[idx].groupby(['healpixID','dbName'])[vv].median().reset_index()
-            
-        sel[timescale] = '10 yr survey'
-        seasons = ['10 yr survey']
+    sel,seasons = get_10yrs(sel, seasons, vv)
     
     if vv.split('_')[0] =='nvisits':
         op = np.mean
@@ -243,22 +235,21 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
     if vv.split('_')[0] =='cadence':
         op = np.median
     
-    dbNames = sel['dbName'].unique()
+    #dbNames = sel['dbName'].unique()
      
     numfig = 0
     
     for dbName in dbNames:
         idx = sel['dbName'] == dbName
         selb=sel[idx]
-
-        rseasons = seasons        
+        print('allo',seasons)
+        rseasons = seasons[dbName]        
         if timescale == 'year_frac':
             rseasons = []
-            for seas in seasons:
+            for seas in seasons[dbName]:
                 rr = np.arange(seas-1+0.1,seas+0.1,0.1)
                 rseasons+= np.around(rr,2).tolist()
             
-        print('allo',rseasons)
         outDirb = figDir
         if figDir != 'None':
             outDirb = '{}/{}'.format(figDir,dbName)
@@ -279,6 +270,8 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
     ## add the diff
     
     if len(dbNames) ==2:
+        
+        """
         dd = {}
         for i,dbName in enumerate(dbNames):
             idxa = sel['dbName'] == dbName
@@ -294,11 +287,103 @@ def plot_mollviews_db(sel,vv,seasons,yleg='',timescale='year',
         #ddb = ddb.fillna(0)
         #ddb[timescale] = '10 yr survey'
         print('test',ddb[timescale].unique())
-        plotMollview_seasons(nside, ddb, dbName,
-                             yvar=newvar, yleg='$\Delta$ '+dict_leg[vv],
-                             op=op, seasons=seasons,
-                             outDir=mollview_outDir,themin=np.min(ddb[newvar]))
+        """
+        seasons_a = seasons[dbNames[0]]
+        seasons_b = seasons[dbNames[1]]
+        
+        nseasons = np.min([len(seasons_a),len(seasons_b)])
+        
+        seasons_ = {}
+        print('alors nseasons',nseasons)
+        for i in range(nseasons):
+            seasons_[dbNames[0]] = seasons_a[i]
+            seasons_[dbNames[1]] = seasons_b[i]
+        
+            seasons_p = '{}_{}'.format(seasons_a[i],seasons_b[i])
+            print('iciiiiiiiiiiii',seasons_)
+            ddb, dbName,newvar =get_df_diff(sel,dbNames,seasons_,vv,timescale)
+            plotMollview_seasons(nside, ddb, dbName,
+                                 yvar=newvar, yleg='$\Delta$ '+dict_leg[vv],
+                                 op=op, seasons=[seasons_p],
+                                 outDir=mollview_outDir,themin=np.min(ddb[newvar]))
+        
+def get_df_diff(sel,dbNames,seasons,vv,timescale):
+        
+    dd = {}
+    print(sel[['dbName',timescale]])
+    for i,dbName in enumerate(dbNames):
+        idxa = sel['dbName'] == dbName
+        idxa &= sel[timescale] == seasons[dbName]
+        dd[i] = pd.DataFrame(sel[idxa])
+        print('allllooooo',i,dbName,len(dd[i]),seasons[dbName])
+      
+    """
+    ddb = dd[0].merge(dd[1],left_on=['healpixID',timescale],
+                      right_on=['healpixID',timescale])
+    """
+    ddb = dd[0].merge(dd[1],left_on=['healpixID'],
+                      right_on=['healpixID'])
+    print(ddb.columns,len(ddb))
+    newvar = 'delta_{}'.format(vv)
+    ddb[newvar] = ddb['{}_x'.format(vv)]-ddb['{}_y'.format(vv)]
+    dbNa = ddb['dbName_x'].unique()[0]
+    dbNb = ddb['dbName_y'].unique()[0]
+    dbName = '{}-{}'.format(dbNa,dbNb)
+    vtimx = '{}_x'.format(timescale)
+    vtimy = '{}_y'.format(timescale)
+    ddb[vtimx] = ddb[vtimx].astype(str)
+    ddb[vtimy] = ddb[vtimy].astype(str)
+    ddb[timescale] = ddb[vtimx]+'_'+ddb[vtimy]
     
+    return ddb,dbName,newvar
+    
+    
+def get_10yrs(sel,seasons,vv):
+    
+    seasb = {}
+    selb = pd.DataFrame()
+    for key, vals in seasons.items():
+        for sval in vals:
+            if sval == '10yrs':
+                if vv.split('_')[0] =='nvisits':
+                    selb = sel.groupby(['healpixID','dbName'])[vv].sum().reset_index()
+                if vv.split('_')[0] =='cadence':
+                    idx = sel[vv] < 30
+                    idx &= sel[vv] > 0
+                    selb = sel[idx].groupby(['healpixID','dbName'])[vv].median().reset_index()
+            
+                #sel[timescale] = '10 yr survey'
+                #seasons = ['10 yr survey']
+                selb[timescale] = '10yrs'
+                seasb[key] = ['10yrs']
+        
+    if not seasb:
+        return sel, seasons
+    else:
+        return selb, seasb
+
+def get_10yrs_histo(df,seasons,vv,timescale):
+
+    dfb = pd.DataFrame()
+    for key, vals in seasons.items():
+        for sval in vals:
+            print('boooo',sval)
+            if sval == '10yrs':
+                if vv.split('_')[0] == 'nvisits':
+                    dfb = df.groupby(['healpixID','dbName'])[hist_var].sum().reset_index()
+                if vv == 'nvisits_night' or vv =='ebvofMW':
+                    dfb = df.groupby(['healpixID','dbName'])[hist_var].mean().reset_index()
+                if vv.split('_')[0] == 'cadence':
+                    idx= df[vv]<=30
+                    idx &= df[vv]>0
+                    dfb = df[idx]
+                    dfb = dfb.groupby(['healpixID','dbName'])[hist_var].median().reset_index()    
+                dfb[timescale] = '10yrs'
+    if len(dfb) > 0:
+        return dfb,seasons
+    else:
+        return df,seasons
+
 def high_nvisits_pixels(sel,varx='nvisits',
                         thresh_10yrs=2000,
                         thresh_year=200):
@@ -335,7 +420,7 @@ def high_nvisits_pixels(sel,varx='nvisits',
     return selpix
     
 
-def plot_histos(hist_var,df,seasons,timescale='year'):
+def plot_histos(hist_var,df,dbNames,seasons,timescale='year'):
     """
     Function to plot histograms of data
 
@@ -345,8 +430,10 @@ def plot_histos(hist_var,df,seasons,timescale='year'):
         List of variables to plot.
     df : pandas df
         Data to plot.
-    seasons : list(int) or list(str)
-        seasons to plot.
+    dbNames: list(str)
+       list of OS to plot
+    seasons : dict(list(int)) or dict(list(str))
+        seasons to plot - defined per OS.
     timescale : str, optional
         Time scale to use. The default is 'year'.
     Returns
@@ -354,36 +441,103 @@ def plot_histos(hist_var,df,seasons,timescale='year'):
     None.
 
     """
+    ccols = ['r','k','b']
+    lls = ['solid','dashed','dotted']
+    
+    #dbNames = df['dbName'].unique().tolist()
+    colors = dict(zip(dbNames,ccols[0:len(dbNames)]))
+    ls = dict(zip(dbNames,lls[0:len(dbNames)]))
     
     for vv in hist_var:
-        if seasons == '10yrs':
-            if vv.split('_')[0] == 'nvisits':
-                df = df.groupby(['healpixID','dbName'])[hist_var].sum().reset_index()
-            if vv == 'nvisits_night' or vv =='ebvofMW':
-                df = df.groupby(['healpixID','dbName'])[hist_var].mean().reset_index()
-            if vv.split('_')[0] == 'cadence':
-                idx= df[vv]<=30
-                idx &= df[vv]>0
-                df = df[idx]
-                df = df.groupby(['healpixID','dbName'])[hist_var].median().reset_index()
-                
+            fig, ax = plt.subplots(figsize=(12,8))
+            dfb,seasons = get_10yrs_histo(df, seasons, vv,timescale)
             outName = ''
+            """
             if histo_outDir != 'None':
                 outName = 'hist_{}_{}'.format(vv,seasons)
-            plot_histos_db(df,vv,figtit='10 years',outDir=histo_outDir,
-                           outName=outName)
-            
+             """   
+            for dbName in dbNames:
+                seasons_p = seasons[dbName]
+                
+                for seas in seasons_p:
+                    idx = dfb['dbName'] == dbName
+                    idx &= dfb[timescale] == seas
+                    sel = dfb[idx]
+                    if seas != '10yrs':
+                        label = '{} - Y{}'.format(dbName,seas)
+                    else:
+                        label = '{} - {}'.format(dbName,seas)
+                    plot_histo_single(sel,vv,fig=fig,ax=ax,label=label,
+                                      color=colors[dbName],ls=ls[dbName])
+                    
+            ax.set_xlabel(r'{}'.format(dict_leg[vv]))
+            ax.set_ylabel(r'Number of entries')
+            ax.grid(visible=True)
+            ax.set_xlim([0., None])
+            ax.legend(fontsize=15,frameon=False)    
+            if len(dbNames) == 2:
+                plot_diff_histo(dfb,dbNames,seasons,vv)
+   
+def plot_diff_histo(sel,dbNames,seasons,vv):
+    
+    #grab differences
+    print('allioioio',seasons)
+    seasons_a = seasons[dbNames[0]]
+    seasons_b = seasons[dbNames[1]]
+        
+    nseasons = np.min([len(seasons_a),len(seasons_b)])
+        
+    seasons_ = {}
+
+    for i in range(nseasons):
+        seasons_[dbNames[0]] = seasons_a[i]
+        seasons_[dbNames[1]] = seasons_b[i]
+    
+        ddb, dbName,newvar=get_df_diff(sel,dbNames,seasons_,vv,timescale)
+    
+        fig, ax = plt.subplots(figsize=(12,8))
+        if seasons_a[i] != '10yrs':
+            seasons_p = 'Y{}-Y{}'.format(seasons_a[i],seasons_b[i])
         else:
-            for seas in seasons:
-                idx = df[timescale] == seas
-                sel = df[idx]
-                outName = ''
-                if histo_outDir != 'None':
-                    outName = 'hist_{}_{}'.format(vv,seas)
-                plot_histos_db(sel,vv,figtit='year {}'.format(seas),
-                               outDir=histo_outDir,outName=outName)
-                
-                
+            seasons_p = '{}-{}'.format(seasons_a[i],seasons_b[i])
+        
+        figtit = '{} \n {}'.format(dbName,seasons_p)
+        plot_histo_single(ddb,newvar,fig=fig,ax=ax,figtit=figtit)
+    
+        ax.grid(visible=True)
+        tt = '$\Delta$'+'{}'.format(dict_leg[vv])
+        ax.set_xlabel(r'{}'.format(tt))
+        ax.set_ylabel(r'Number of Entries')
+    
+        
+    
+    
+"""
+plot_histos_db(df,vv,figtit='10 years',outDir=histo_outDir,
+                   outName=outName)
+    
+else:
+    for seas in seasons:
+        idx = df[timescale] == seas
+        sel = df[idx]
+        outName = ''
+        if histo_outDir != 'None':
+            outName = 'hist_{}_{}'.format(vv,seas)
+        plot_histos_db(sel,vv,figtit='year {}'.format(seas),
+                       outDir=histo_outDir,outName=outName)
+""" 
+     
+def plot_histo_single(df,vv,fig=None,ax=None,label='',
+                      color='k',ls='solid',bins=50,figtit=''):
+
+    if fig is None:
+        fig, ax = plt.subplots(figsize=(12, 8))
+    
+    if figtit != '':
+        fig.suptitle(r'{}'.format(figtit))  
+    ax.hist(df[vv],histtype='step',bins=bins,label=label,color=color,linestyle=ls)
+
+               
         
 def plot_histos_db(df,varx,fig=None,ax=None,figtit='',outDir='None',outName=''):
     """
@@ -693,7 +847,35 @@ def sel_years(sel):
         sel = sel[idx]
         
     return sel
+
+def get_season(seasons):
+    """
+    Function to grab seasons
+
+    Parameters
+    ----------
+    seasons : str
+        to decode.
+
+    Returns
+    -------
+    seasons : list(int)
+        list of seasons.
+
+    """
     
+    if '-' in seasons:
+        cad_brk = seasons.split('-')
+        seasons = list(range(int(cad_brk[0]), int(cad_brk[1])+1))
+    else:
+        if ',' in seasons:
+            seasons = list(map(int, seasons.split(',')))
+        else:
+            if seasons != '10yrs':
+                seasons = [int(seasons)]
+            else:
+                seasons = ['10yrs']
+    return seasons
     
 parser = OptionParser(description='Script to plot pixel level OS infos')
 
@@ -764,12 +946,12 @@ parser.add_option('--movieDir', type=str,
 opts, args = parser.parse_args()
 
 dbDir = opts.dbDir
-dbNames = opts.dbName.split(',')
+dbNames = opts.dbName.split('/')
 nside = opts.nside
 plots = opts.plots.split(',')
 mollview_var = opts.mollview_var.split(',')
 gen_var = opts.gen_var.split(',')
-seasons = opts.seasons
+seasons_v = opts.seasons.split('/')
 hist_var = opts.hist_var.split(',')
 fields = opts.fields.split(',')
 fieldType = opts.fieldType
@@ -784,18 +966,13 @@ ebvofMW_max = opts.ebvofMW_max
 year_frac = opts.year_frac
 movieDir = opts.movieDir
 
-if '-' in seasons:
-    cad_brk = seasons.split('-')
-    seasons = list(range(int(cad_brk[0]), int(cad_brk[1])+1))
-else:
-    if ',' in seasons:
-        seasons = list(map(int, seasons.split(',')))
-    else:
-        if seasons != '10yrs':
-            seasons = [int(seasons)]
+#build the season dict per OS here
 
-print('alors seasons',seasons)
-df = load_sel_dust(dbDir,dbNames,fields,fieldType,
+seasons = {}
+for i,vv in enumerate(dbNames):
+    seasons[vv] = get_season(seasons_v[i])
+
+df = load_sel_dust(dbDir,set(dbNames),fields,fieldType,
               nside=nside,ebvofMW_max=ebvofMW_max)
 """
 df = pd.DataFrame()
@@ -907,14 +1084,14 @@ if 'mollview' in plots:
     
     if year_frac:
         tscale = 'year_frac'
-    plot_mollviews(sel,seasons,mollview_var,nvisits_10yrs_min,
+    plot_mollviews(sel,dbNames,seasons,mollview_var,nvisits_10yrs_min,
                    timescale=tscale,
                    figDir=mollview_outDir,movieDir=movieDir)
     
             
 
 if 'hist' in plots:
-    plot_histos(hist_var,sel,seasons)
+    plot_histos(hist_var,sel,dbNames,seasons)
     #plot_vs(sel,'nvisits','ebvofMW',seasons)
    
 if 'survey_area' in plots:
