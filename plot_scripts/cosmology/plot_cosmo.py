@@ -291,13 +291,15 @@ def plot_pull(df, config, what='w0',
 # def plot(dbDir,dbList, timescale, config, vars=[['MoM', 'nsn_z_0.8']], comment_plot=''):
 
 
-def process_cosmo(dbDir, config, spectro_config, cols_group,
+def process_cosmo(config_spectro, config, cols_group,
                   cols=['MoM', 'WFD_TiDES', 'all_Fields', 'nsn_z_0.8']):
     """
     Function to process cosmo files
 
     Parameters
     ----------
+    config_spectro: pandas df
+       spectro scenario
     config : pandas df
         configuration params.
     cols_group : list(str)
@@ -313,14 +315,17 @@ def process_cosmo(dbDir, config, spectro_config, cols_group,
     """
 
     df_tot = pd.DataFrame()
-    for i, row in config.iterrows():
-        dbName = row['dbName']
-        print('loading',dbName)
-        df = load_cosmo_data(dbDir, dbName, cols_group,
-                             spectro_config, cols=cols)
-        df['dbName'] = dbName
-        df['dbName_plot'] = row['dbName_plot']
-        df_tot = pd.concat((df_tot, df))
+    for j, rowb in config_spectro.iterrows():
+        dbDir = rowb['dbDir']
+        spectro=rowb['spectro']
+        for i, row in config.iterrows():
+            dbName = row['dbName']
+            print('loading',spectro,dbName)
+            df = load_cosmo_data(dbDir, dbName, cols_group,cols=cols)
+            df['dbName'] = dbName
+            df['dbName_plot'] = row['dbName_plot']
+            df['spectro'] = spectro
+            df_tot = pd.concat((df_tot, df))
 
     return df_tot
 
@@ -332,6 +337,9 @@ parser.add_option('--dbDir', type=str, default='../cosmo_fit_TiDES_notelrot_TiDE
 parser.add_option('--config', type=str,
                   default='config_ana_selplot.csv',
                   help='config for the plots [%default]')
+parser.add_option('--config_spectro', type=str,
+                  default='config_spectro_nov2026.csv',
+                  help='config for spectro scenario [%default]')
 parser.add_option('--timescale', type=str,
                   default='year',
                   help='timescale for plot - year or season [%default]')
@@ -367,6 +375,7 @@ opts, args = parser.parse_args()
 
 dbDir = opts.dbDir
 config = opts.config
+config_spectro=opts.config_spectro
 timescale = opts.timescale
 udfs = opts.UDFs.split(',')
 dfs = opts.DFs.split(',')
@@ -379,6 +388,7 @@ spectro_config = opts.spectro_config
 year_max = opts.year_max
 
 df_conf = pd.read_csv(config, comment='#')
+df_spectro = pd.read_csv(config_spectro,comment="#")
 """
 dbDir = '../cosmo_fit_WFD_paper_spectroz_nolowzopti'
 data = load_data(dbDir, config)
@@ -406,7 +416,8 @@ cols = ['MoM', 'all_Fields',
 cols += fields
 cols += ['sigmaInt_fit', 'Chi2_fit_red']
 
-data = process_cosmo(dbDir, df_conf, spectro_config,
+#load data
+data = process_cosmo(df_spectro, df_conf,
                      [timescale, 'prior', 'dbName_DD', 'dbName_WFD'],
                      cols=cols)
 
@@ -430,6 +441,7 @@ if ref_OS != 'None':
     dbNorm = ref_OS
     figtit = 'ref: {}'.format(dbNorm.split('_10yrs')[0])
     figtit += '\n '+comment_on_plot
+    
 if 'mom_year' in plots:
     legy = 'SMoM=FoM$^{UL}_{SNe Ia}$'
     if ref_OS != 'None':
