@@ -457,7 +457,11 @@ if 'mom_survey' in plots:
     legy = 'SMoM=FoM$^{UL}_{SNe Ia}$'
     if ref_OS != 'None':
         legy = '$\\frac{\\Delta SMoM}{SMoM}$ [%]'
-    plot_allOS_survey(dbNorm=dbNorm,legy=legy)
+    sorter = ['three_stripes_kr','dstb_nfp',
+              'double_stripes_timing_bands',
+              'baseline','desi_stripes_delayed',
+              'delay_roll']
+    plot_allOS_survey(dbNorm=dbNorm,legy=legy,sorter=sorter)
 
 if 'sigma_w0' in plots:
     legy = '\sigma_{w_0}'
