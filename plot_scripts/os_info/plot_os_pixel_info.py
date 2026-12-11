@@ -129,6 +129,21 @@ def print_pixel_info(sel, healpixID):
     print(selnc[['healpixID', 'pixRA', 'pixDec', 'nvisits', 'cadence', 'season']])
 
 def plot_survey_area(df,pixArea=0.5):
+    """
+    Function to plot nvisits vs survey area
+
+    Parameters
+    ----------
+    df : pandas df
+        Data to process.
+    pixArea : float, optional
+        pixel area. The default is 0.5.
+
+    Returns
+    -------
+    None.
+
+    """
     
     #get the ten years survey
     sel = df.groupby(['healpixID','dbName'])['nvisits'].sum().reset_index()
@@ -150,8 +165,6 @@ def plot_survey_area(df,pixArea=0.5):
                                      'visit_density'])
     
     fig, ax = plt.subplots(figsize=(12,8))
-    
-    
     
     mmarkers = ['o','s','P']*2
     ccolors = ['k','r','b','g','m','brown']
@@ -294,20 +307,46 @@ def plot_mollviews_db(sel,vv,dbNames,seasons,yleg='',timescale='year',
         nseasons = np.min([len(seasons_a),len(seasons_b)])
         
         seasons_ = {}
-        print('alors nseasons',nseasons)
+
         for i in range(nseasons):
             seasons_[dbNames[0]] = seasons_a[i]
             seasons_[dbNames[1]] = seasons_b[i]
         
             seasons_p = '{}_{}'.format(seasons_a[i],seasons_b[i])
-            print('iciiiiiiiiiiii',seasons_)
+            
             ddb, dbName,newvar =get_df_diff(sel,dbNames,seasons_,vv,timescale)
             plotMollview_seasons(nside, ddb, dbName,
                                  yvar=newvar, yleg='$\Delta$ '+dict_leg[vv],
                                  op=op, seasons=[seasons_p],
                                  outDir=mollview_outDir,themin=np.min(ddb[newvar]))
         
-def get_df_diff(sel,dbNames,seasons,vv,timescale):
+def get_df_diff(sel,dbNames,seasons,vv,timescale='year'):
+    """
+    get the difference between two OS results
+
+    Parameters
+    ----------
+    sel : pandas df
+        Data to process.
+    dbNames : list(str)
+        OS to consider.
+    seasons : list(int)
+        Seasons.
+    vv : str
+        df variable to consider.
+    timescale : str. Optional.
+        time scale (year/season). The default is 'year'
+
+    Returns
+    -------
+    ddb : pandas df
+        output df.
+    dbName : str
+        the resulting dbName (dbNamea-dbN?ameb).
+    newvar : str
+        new var name in ddb.
+
+    """
         
     dd = {}
     print(sel[['dbName',timescale]])
@@ -323,7 +362,7 @@ def get_df_diff(sel,dbNames,seasons,vv,timescale):
     """
     ddb = dd[0].merge(dd[1],left_on=['healpixID'],
                       right_on=['healpixID'])
-    print(ddb.columns,len(ddb))
+    
     newvar = 'delta_{}'.format(vv)
     ddb[newvar] = ddb['{}_x'.format(vv)]-ddb['{}_y'.format(vv)]
     dbNa = ddb['dbName_x'].unique()[0]
@@ -339,18 +378,39 @@ def get_df_diff(sel,dbNames,seasons,vv,timescale):
     
     
 def get_10yrs(sel,seasons,vv):
+    """
+    Estimate 10yrs data (Nvisits, cadence, ..)
+
+    Parameters
+    ----------
+    sel : pandas df
+        Data to process.
+    seasons : dict
+        seasons(vals) per OS(key).
+    vv : str
+        the var to estimate.
+
+    Returns
+    -------
+    pandas df
+        processed data.
+    dict
+        seasons.
+
+    """
     
     seasb = {}
     selb = pd.DataFrame()
+    ccols = ['healpixID','dbName']
     for key, vals in seasons.items():
         for sval in vals:
             if sval == '10yrs':
                 if vv.split('_')[0] =='nvisits':
-                    selb = sel.groupby(['healpixID','dbName'])[vv].sum().reset_index()
+                    selb = sel.groupby(ccols)[vv].sum().reset_index()
                 if vv.split('_')[0] =='cadence':
                     idx = sel[vv] < 30
                     idx &= sel[vv] > 0
-                    selb = sel[idx].groupby(['healpixID','dbName'])[vv].median().reset_index()
+                    selb = sel[idx].groupby(ccols)[vv].median().reset_index()
             
                 #sel[timescale] = '10 yr survey'
                 #seasons = ['10 yr survey']
@@ -362,22 +422,44 @@ def get_10yrs(sel,seasons,vv):
     else:
         return selb, seasb
 
-def get_10yrs_histo(df,seasons,vv,timescale):
+def get_10yrs_histo(df,seasons,vv,timescale='year'):
+    """
+    get 10yrs for histos
+
+    Parameters
+    ----------
+    df : pandas df
+        Data to process.
+    seasons : dict
+        key: OS; vals: seasons.
+    vv : str
+        variable to consider.
+    timescale : str. Optional
+        time scale to use (year/season). The default is 'year'
+
+    Returns
+    -------
+    pandas df
+        Data.
+    seasons : dict
+        key=OS, vals=seasons
+
+    """
 
     dfb = pd.DataFrame()
+    ccols = ['healpixID','dbName']
     for key, vals in seasons.items():
         for sval in vals:
-            print('boooo',sval)
             if sval == '10yrs':
                 if vv.split('_')[0] == 'nvisits':
-                    dfb = df.groupby(['healpixID','dbName'])[hist_var].sum().reset_index()
+                    dfb = df.groupby(ccols)[hist_var].sum().reset_index()
                 if vv == 'nvisits_night' or vv =='ebvofMW':
-                    dfb = df.groupby(['healpixID','dbName'])[hist_var].mean().reset_index()
+                    dfb = df.groupby(ccols)[hist_var].mean().reset_index()
                 if vv.split('_')[0] == 'cadence':
                     idx= df[vv]<=30
                     idx &= df[vv]>0
                     dfb = df[idx]
-                    dfb = dfb.groupby(['healpixID','dbName'])[hist_var].median().reset_index()    
+                    dfb = dfb.groupby(ccols)[hist_var].median().reset_index()    
                 dfb[timescale] = '10yrs'
     if len(dfb) > 0:
         return dfb,seasons
@@ -479,9 +561,27 @@ def plot_histos(hist_var,df,dbNames,seasons,timescale='year'):
                 plot_diff_histo(dfb,dbNames,seasons,vv)
    
 def plot_diff_histo(sel,dbNames,seasons,vv):
+    """
+    plot the diff between two pixel-to-pixel configs
+
+    Parameters
+    ----------
+    sel : pandas df
+        Data to process.
+    dbNames : lit(str)
+        OS to consider.
+    seasons : dict
+        key: OS, vals=seasons.
+    vv : str
+        variable to consider.
+
+    Returns
+    -------
+    None.
+
+    """
     
     #grab differences
-    print('allioioio',seasons)
     seasons_a = seasons[dbNames[0]]
     seasons_b = seasons[dbNames[1]]
         
@@ -509,9 +609,6 @@ def plot_diff_histo(sel,dbNames,seasons,vv):
         ax.set_xlabel(r'{}'.format(tt))
         ax.set_ylabel(r'Number of Entries')
     
-        
-    
-    
 """
 plot_histos_db(df,vv,figtit='10 years',outDir=histo_outDir,
                    outName=outName)
@@ -529,6 +626,35 @@ else:
      
 def plot_histo_single(df,vv,fig=None,ax=None,label='',
                       color='k',ls='solid',bins=50,figtit=''):
+    """
+    plot single histo
+
+    Parameters
+    ----------
+    df : pandas df
+        Data to plot.
+    vv : str
+        variable to plot.
+    fig : matplotlib figure, optional
+        figure for the plot. The default is None.
+    ax : matplotlib axis, optional
+        axis for the plot. The default is None.
+    label : str, optional
+        plot label. The default is ''.
+    color : str, optional
+        plot color. The default is 'k'.
+    ls : str, optional
+        plot linestyle. The default is 'solid'.
+    bins : int, optional
+        binning. The default is 50.
+    figtit : str, optional
+        Figure title. The default is ''.
+
+    Returns
+    -------
+    None.
+
+    """
 
     if fig is None:
         fig, ax = plt.subplots(figsize=(12, 8))
@@ -773,6 +899,27 @@ def plot_nvisits_cumsum(sel,varx='nvisits'):
     
     
 def tag_hotspot(df,ra=224,dec=-29,width=20.,varx='nvisits'):
+    """
+    Tag hotspot
+
+    Parameters
+    ----------
+    df : pandas df
+        Data to process.
+    ra : float, optional
+        RA value. The default is 224.
+    dec : float, optional
+        Dec value. The default is -29.
+    width : float, optional
+        stripe width. The default is 20..
+    varx : str, optional
+        variable to consider. The default is 'nvisits'.
+
+    Returns
+    -------
+    None.
+
+    """
     
     sel = df.groupby(['dbName','healpixID','pixRA','pixDec'])[varx].sum().reset_index()
     
