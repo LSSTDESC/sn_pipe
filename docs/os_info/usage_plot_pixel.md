@@ -45,9 +45,9 @@ Options:
 		
 </pre>
 
-## examples
+## Examples
 
-# cadence, nvisits vs distance to field center
+### cadence, nvisits vs distance to field center
 
 python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../dd_pixels --plots=gen_plots --dbName=ddf_dither_0.8_v5.0.0_10yrs --fields=COSMOS --gen_var=cadence_dist,nvisits_dist --nvisits_10yrs_max=1000000
 
@@ -55,7 +55,7 @@ python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../dd_pixels --plots=g
 
 [nvisits vs distance to the center of pixel set](plotd2.png)
 
-# histograms and Mollweide views
+### histograms and Mollweide views
 
 python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_5.3 --dbName=baseline_v5.3.0_10yrs/comp_survey_v5.3.0_10yrs --fieldType=WFD --seasons=10yrs/10yrs --plots=mollview,hist --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10000
 
@@ -67,29 +67,29 @@ python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_5.3 --db
 
 [diff Nvisits 10 years - WFD - Mollweid view](plotd6.png)
 
-#survey_area
+### survey_area
 
 python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs/fp_mod_9_v5.3.6_10yrs/fp_mod_10_v5.3.6_10yrs --fieldType=WFD --seasons=10yrs/10yrs/10yrs --plots=survey_area --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=0 --ebvofMW_max=1200 --nvisits_10yrs_min=600 --nvisits_10yrs_max=1200
 
 [Nvisits vs survey area](nvisits_survey_area.png)
 
-# mollview+movie - no year_frac
+### mollview+movie - no year_frac
 
 python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=0 --mollview_outDir=../moll_dir_nofrac --movieDir=../movie_os_nofrac/
 
-# mollview + movie - year frac
+### mollview + movie - year frac
 
 python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=1 --mollview_outDir=../moll_dir --movieDir=../movie_os/
 
-# mollview saved - no movie
+### mollview saved - no movie
 
 python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=1 --mollview_outDir=../moll_dir --movieDir=None
 
-# mollview display - no movie - year frac
+### mollview display - no movie - year frac
 
 python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=1 --mollview_outDir=None --movieDir=None
 
-# mollview display - no movie - no year frac
+### mollview display - no movie - no year frac
 
 python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=0 --mollview_outDir=None --movieDir=None
 
