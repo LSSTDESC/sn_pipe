@@ -9,7 +9,7 @@ Options:
   --dbName=DBNAME       dbName to process [test_newb]
   --dbDir=DBDIR         dbDir of the OS to process [../test_metric]
   --nside=NSIDE         healpix nside parameter [128]
-  --plots=PLOTS         plots to show [gen_plots,mollview,hist]
+  --plots=PLOTS         plots to show [gen_plots,mollview,hist,survey_area]
   --seasons=SEASONS     seasons to show [1-5]
   --fields=FIELDS       fields to show [COSMOS,XMM-
                         LSS,CDFS,ELAISS1,EDFS_a,EDFS_b]
@@ -30,14 +30,24 @@ Options:
                         max nvisits after 10 yrs (to remove hot spots) [1200]
   --nvisits_10yrs_min=NVISITS_10YRS_MIN
                         min nvisits after 10 yrs  [0]
+  --nvisits_year_max=NVISITS_YEAR_MAX
+                        max nvisits per yixel/year  [175]
   --ebvofMW_max=EBVOFMW_MAX
                         max E(B-V) [0.25]
   --show_plot=SHOW_PLOT
                         to display the plots [1]
+  --year_frac=YEAR_FRAC
+                        to display the plots [0]
+  --movie=MOVIE         to make a movie (Mollweid) [0]
+  --mollFigDir=MOLLFIGDIR
+                        Mollweid fig dir[None]
+  --movieDir=MOVIEDIR   movie dir[None]
 		
 </pre>
 
-## example
+## examples
+
+# cadence, nvisits vs distance to field center
 
 python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../dd_pixels --plots=gen_plots --dbName=ddf_dither_0.8_v5.0.0_10yrs --fields=COSMOS --gen_var=cadence_dist,nvisits_dist --nvisits_10yrs_max=1000000
 
@@ -45,7 +55,9 @@ python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../dd_pixels --plots=g
 
 [nvisits vs distance to the center of pixel set](plotd2.png)
 
-python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_5.3 --dbName=baseline_v5.3.0_10yrs,comp_survey_v5.3.0_10yrs --fieldType=WFD --seasons=10yrs --plots=mollview,hist --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10000
+# histograms and Mollweide views
+
+python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_5.3 --dbName=baseline_v5.3.0_10yrs/comp_survey_v5.3.0_10yrs --fieldType=WFD --seasons=10yrs/10yrs --plots=mollview,hist --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10000
 
 [Nvisits 10 yrs - WFD - histogram](plotd3.png)
 
@@ -54,6 +66,33 @@ python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_5.3 --db
 [Nvisits 10 years - WFD - Mollweid view - OS2](plotd5.png)
 
 [diff Nvisits 10 years - WFD - Mollweid view](plotd6.png)
+
+#survey_area
+
+python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs/fp_mod_9_v5.3.6_10yrs/fp_mod_10_v5.3.6_10yrs --fieldType=WFD --seasons=10yrs/10yrs/10yrs --plots=survey_area --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=0 --ebvofMW_max=1200 --nvisits_10yrs_min=600 --nvisits_10yrs_max=1200
+
+[Nvisits vs survey area](nvisits_survey_area.png)
+
+# mollview+movie - no year_frac
+
+python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=0 --mollview_outDir=../moll_dir_nofrac --movieDir=../movie_os_nofrac/
+
+# mollview + movie - year frac
+
+python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=1 --mollview_outDir=../moll_dir --movieDir=../movie_os/
+
+# mollview saved - no movie
+
+python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=1 --mollview_outDir=../moll_dir --movieDir=None
+
+# mollview display - no movie - year frac
+
+python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=1 --mollview_outDir=None --movieDir=None
+
+# mollview display - no movie - no year frac
+
+python -W ignore plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../wfd_pixels_nov2026 --dbName=baseline_v5.3.7_10yrs --fieldType=WFD --seasons=1-10 --plots=mollview --hist_var=nvisits --mollview_var=nvisits --nside=64 --nvisits_10yrs_min=10 --year_frac=0 --mollview_outDir=None --movieDir=None
+
 
 ## Summary plots (DDF)
 
