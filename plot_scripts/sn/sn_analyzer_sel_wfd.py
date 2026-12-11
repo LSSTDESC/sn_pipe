@@ -155,6 +155,9 @@ parser.add_option('--cumul', type=int,
 parser.add_option('--savepng', type=int,
                   default=1,
                   help='to save the plot (Mollview) [%default]')
+parser.add_option('--norm_mode', type=str,
+                  default='percent',
+                  help='norm mode (percent/ratio) [%default]')
 
 opts, args = parser.parse_args()
 
@@ -172,6 +175,7 @@ OS_ref = opts.OS_ref
 print_nsn = opts.print_nsn
 cumul = opts.cumul
 savepng = opts.savepng
+norm_mode = opts.norm_mode
 
 # read config file
 conf = pd.read_csv(config, comment='#')
@@ -202,7 +206,8 @@ if 'summary' in plots:
 
     if OS_ref != 'None':
         plot_summary_wfd_norm(wfd, conf, timescale,
-                              yvar_err='None', cumul=cumul, dbNorm=OS_ref)
+                              yvar_err='None', cumul=cumul, 
+                              dbNorm=OS_ref,norm_mode=norm_mode)
 
 
 res = list(filter(lambda x: 'mollweid' in x, plots))
