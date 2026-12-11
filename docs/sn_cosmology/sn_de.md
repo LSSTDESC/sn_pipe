@@ -10,6 +10,9 @@ Options:
   -h, --help            show this help message and exit
   --dbDir=DBDIR         OS location dir[../cosmo_fit_TiDES_notelrot_TiDES_5]
   --config=CONFIG       config for the plots [config_ana_selplot.csv]
+  --config_spectro=CONFIG_SPECTRO
+                        config for spectro scenario
+                        [config_spectro_nov2026.csv]
   --timescale=TIMESCALE
                         timescale for plot - year or season [year]
   --UDFs=UDFS           UD fields [COSMOS,XMM-LSS]
@@ -20,7 +23,7 @@ Options:
                         to fill +-1 sigma area with yellow [0]
   --prior=PRIOR         data were processed with or withuot prior [1]
   --plots=PLOTS         plots to make
-                        [mom_year,mom_survey,sigma_w0,sigma_wa,nsn]
+                        [mom_year,mom_survey,sigma_w0,sigma_wa,nsn,check_fit]
   --ref_OS=REF_OS       ref os to normalize the plots [None]
   --spectro_config=SPECTRO_CONFIG
                         spectro config [WFD_TiDES]
@@ -29,7 +32,7 @@ Options:
 </pre>
 
 ## Example
-python plot_scripts/cosmology/plot_cosmo.py --config=[config_ana_selplot.csv](config_ana_selplot.csv) --dbDir=../cosmo_fit_notelrot_TiDES_5
+python plot_scripts/cosmology/plot_cosmo.py --config=[config_ana_selplot.csv](config_ana_selplot.csv) --config_spectro=[config_spectro_nov2026.csv](config_spectro_nov2026.csv) --dbDir=../cosmo_fit_notelrot_TiDES_5
 
 [SMoM vs year](plot1a.png)
 
