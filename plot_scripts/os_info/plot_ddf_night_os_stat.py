@@ -14,7 +14,7 @@ import numpy as np
 
 def plot_season_length(data,vary='season_length', 
                        labely='season length [nights]',
-                       dbName=''):
+                       dbName='',dbName_pl=''):
     """
     Function to plot season length vs season for each DDF
 
@@ -24,7 +24,10 @@ def plot_season_length(data,vary='season_length',
         Data to plot.
     vary : str, optional
         var to plot. The default is 'season_length'.
-
+    dbName: str, optional.
+      OS to process. The default is ''
+    dbName_pl: str, optional.
+      OS name for the plot. The default is '' 
     Returns
     -------
     None.
@@ -56,11 +59,11 @@ def plot_season_length(data,vary='season_length',
     ax.set_ylabel(r'{}'.format(labely))
     ax.set_xlabel(r'season')
 
-    ax.text(1.05, 0.3, dbName,
+    ax.text(1.05, 0.3, dbName_pl,
     ha='center', va='bottom',
     transform=ax.transAxes,rotation=270)
 
-def plot_nvisits(data,field='DD:COSMOS',dbName=''):
+def plot_nvisits(data,field='DD:COSMOS',dbName='',dbName_pl=''):
     """
     Function to plot the number of visits per band/season
 
@@ -70,6 +73,10 @@ def plot_nvisits(data,field='DD:COSMOS',dbName=''):
         Data to process.
     field : str, optional
         Field to plot. The default is 'DD:COSMOS'.
+    dbName: str, optional.
+      OS to process. The default is ''
+    dbName_pl: str, optional.
+      OS name for the plot. The default is '' 
 
     Returns
     -------
@@ -78,7 +85,7 @@ def plot_nvisits(data,field='DD:COSMOS',dbName=''):
     """
     
     fig, ax = plt.subplots(figsize=(12, 8))
-    figtit = '{} \n {}'.format(dbName,corresp[field])
+    figtit = '{} \n {}'.format(dbName_pl,corresp[field])
     fig.suptitle(figtit)
     fig.subplots_adjust(top=0.85)
 
@@ -119,14 +126,17 @@ parser.add_option("--dbDir", type="str",
                   default='../ddf_visits_night_ud',
                   help="file directory [%default]")
 parser.add_option("--dbName", type="str",
-                  default='baseline_v5.3.0_10yrs',
+                  default='baseline_v5.3.7_10yrs',
                   help="OS name [%default]")
+parser.add_option("--dbName_pl", type="str",
+                  default='baseline',
+                  help="OS name for the plot [%default]")
 
 opts, args = parser.parse_args()
 
 dbDir = opts.dbDir
 dbName = opts.dbName
-
+dbName_pl = opts.dbName_pl
 
 # load the data
 
@@ -142,19 +152,19 @@ colb = ['COSMOS','XMM-LSS','CDFS','ELAISS1','EDFS_a','EDFS_b']
 corresp = dict(zip(cola,colb))
 
 
-plot_season_length(data,dbName=dbName)
+plot_season_length(data,dbName=dbName,dbName_pl=dbName_pl)
 
-plot_season_length(data,'season_length_ud',dbName=dbName)
+plot_season_length(data,'season_length_ud',dbName=dbName,dbName_pl=dbName_pl)
 
 plot_season_length(data,'deltat_beg_survey',
                    labely='$\Delta t = t_{start}^{UD}-t_{start}^{season}$ [nights]'
-                   ,dbName=dbName)
+                   ,dbName=dbName,dbName_pl=dbName_pl)
 
 plot_season_length(data,'deltat_end_survey',
                    labely='$\Delta t = t_{end}^{UD}-t_{end}^{season}$ [nights]'
-                   ,dbName=dbName)
+                   ,dbName=dbName,dbName_pl=dbName_pl)
 
-plot_nvisits(data,dbName=dbName)
+plot_nvisits(data,dbName=dbName,dbName_pl=dbName_pl)
 
 plt.show()
     
