@@ -49,7 +49,7 @@ Options:
 
 ### cadence, nvisits vs distance to field center
 
-python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../dd_pixels --plots=gen_plots --dbName=ddf_dither_0.8_v5.0.0_10yrs --fields=COSMOS --gen_var=cadence_dist,nvisits_dist --nvisits_10yrs_max=1000000
+python plot_scripts/os_info/plot_os_pixel_info.py --dbDir=../dd_pixels_nov2026 --plots=gen_plots --dbName=baseline_v5.3.7_10yrs --season=1-10 --fields=ELAISS1 --gen_var=cadence_dist,nvisits_dist --nvisits_10yrs_max=1000000 --nside=128 --year_frac=0 --nvisits_10yrs_min=0 --nvisits_year_max=10000000
 
 [cadence vs distance to the center of pixel set](plotd1.png)
 
