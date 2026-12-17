@@ -163,7 +163,7 @@ def plot_survey_area(df,pixArea=0.5):
     res = pd.DataFrame(rarea,columns=['dbName',
                                      'survey_area','nvisits_med',
                                      'visit_density'])
-    
+    res['dbName_pl'] = res['dbName'].str.split('_v').str.get(0)
     fig, ax = plt.subplots(figsize=(12,8))
     
     mmarkers = ['o','s','P']*2
@@ -180,7 +180,8 @@ def plot_survey_area(df,pixArea=0.5):
     for dbName in dbNames:
         idx = res['dbName'] == dbName
         selv = res[idx]
-        dbNameb= dbName.split('_10yrs')[0]
+        #dbNameb= dbName.split('_10yrs')[0]
+        dbNameb = selv['dbName_pl'].to_list()[0]
         ax.plot(selv[xvar],selv[yvar],
                 marker=mm[dbName],color=colors[dbName],linestyle='None',
                 label=dbNameb)
@@ -189,7 +190,7 @@ def plot_survey_area(df,pixArea=0.5):
     ax.set_xlabel(r'survey area [deg$^{2}$]')
     ax.grid(visible=True)
     
-    ax.legend(loc=(0.05, 1.02), ncol=len(dbNames),fontsize=12,frameon=False)
+    ax.legend(loc=(0.1, 1.02), ncol=len(dbNames),fontsize=15,frameon=False)
     
 def plot_mollviews(sel,dbNames,seasons,var_to_plot,nvisits_10yrs_min,
                    timescale='year',figDir='None',movieDir='None'):
@@ -255,7 +256,7 @@ def plot_mollviews_db(sel,vv,dbNames,seasons,yleg='',timescale='year',
     for dbName in dbNames:
         idx = sel['dbName'] == dbName
         selb=sel[idx]
-        print('allo',seasons)
+        
         rseasons = seasons[dbName]        
         if timescale == 'year_frac':
             rseasons = []
@@ -267,8 +268,8 @@ def plot_mollviews_db(sel,vv,dbNames,seasons,yleg='',timescale='year',
         if figDir != 'None':
             outDirb = '{}/{}'.format(figDir,dbName)
             checkDir(outDirb)
-        
-        plotMollview_seasons(nside, selb, dbName,
+        dbName_pl = dbName.split('_v')[0]
+        plotMollview_seasons(nside, selb, dbName_pl,
                              yvar=vv, yleg=dict_leg[vv],
                              op=op, seasons=rseasons,timescale=timescale,
                              outDir=outDirb,numfig=numfig)
@@ -314,8 +315,8 @@ def plot_mollviews_db(sel,vv,dbNames,seasons,yleg='',timescale='year',
         
             seasons_p = '{}_{}'.format(seasons_a[i],seasons_b[i])
             
-            ddb, dbName,newvar =get_df_diff(sel,dbNames,seasons_,vv,timescale)
-            plotMollview_seasons(nside, ddb, dbName,
+            ddb, dbName,dbName_pl,newvar =get_df_diff(sel,dbNames,seasons_,vv,timescale)
+            plotMollview_seasons(nside, ddb, dbName_pl,
                                  yvar=newvar, yleg='$\Delta$ '+dict_leg[vv],
                                  op=op, seasons=[seasons_p],
                                  outDir=mollview_outDir,themin=np.min(ddb[newvar]))
@@ -349,6 +350,7 @@ def get_df_diff(sel,dbNames,seasons,vv,timescale='year'):
     """
         
     dd = {}
+    sel['dbName_pl'] = sel['dbName'].str.split('_v').str.get(0)
     print(sel[['dbName',timescale]])
     for i,dbName in enumerate(dbNames):
         idxa = sel['dbName'] == dbName
@@ -368,13 +370,16 @@ def get_df_diff(sel,dbNames,seasons,vv,timescale='year'):
     dbNa = ddb['dbName_x'].unique()[0]
     dbNb = ddb['dbName_y'].unique()[0]
     dbName = '{}-{}'.format(dbNa,dbNb)
+    dbNa_pl = ddb['dbName_pl_x'].unique()[0]
+    dbNb_pl = ddb['dbName_pl_y'].unique()[0]
+    dbName_pl = '{}-{}'.format(dbNa_pl,dbNb_pl)
     vtimx = '{}_x'.format(timescale)
     vtimy = '{}_y'.format(timescale)
     ddb[vtimx] = ddb[vtimx].astype(str)
     ddb[vtimy] = ddb[vtimy].astype(str)
     ddb[timescale] = ddb[vtimx]+'_'+ddb[vtimy]
     
-    return ddb,dbName,newvar
+    return ddb,dbName,dbName_pl,newvar
     
     
 def get_10yrs(sel,seasons,vv):
@@ -545,10 +550,11 @@ def plot_histos(hist_var,df,dbNames,seasons,timescale='year'):
                     idx = dfb['dbName'] == dbName
                     idx &= dfb[timescale] == seas
                     sel = dfb[idx]
+                    dbName_pl = dbName.split('_v')[0]
                     if seas != '10yrs':
-                        label = '{} - Y{}'.format(dbName,seas)
+                        label = '{} - Y{}'.format(dbName_pl,seas)
                     else:
-                        label = '{} - {}'.format(dbName,seas)
+                        label = '{} - {}'.format(dbName_pl,seas)
                     plot_histo_single(sel,vv,fig=fig,ax=ax,label=label,
                                       color=colors[dbName],ls=ls[dbName])
                     
@@ -593,15 +599,22 @@ def plot_diff_histo(sel,dbNames,seasons,vv):
         seasons_[dbNames[0]] = seasons_a[i]
         seasons_[dbNames[1]] = seasons_b[i]
     
-        ddb, dbName,newvar=get_df_diff(sel,dbNames,seasons_,vv,timescale)
+        ddb, dbName,dbName_pl,newvar=get_df_diff(sel,dbNames,seasons_,vv,timescale)
     
         fig, ax = plt.subplots(figsize=(12,8))
-        if seasons_a[i] != '10yrs':
-            seasons_p = 'Y{}-Y{}'.format(seasons_a[i],seasons_b[i])
-        else:
-            seasons_p = '{}-{}'.format(seasons_a[i],seasons_b[i])
         
-        figtit = '{} \n {}'.format(dbName,seasons_p)
+        if seasons_a[i] == seasons_b[i]:
+            seasons_p = seasons_a[i]
+            if seasons_a[i] != '10yrs':
+                seasons_p = 'Y{}'.format(seasons_a[i])
+            
+        else:
+            if seasons_a[i] != '10yrs':
+                seasons_p = 'Y{}-Y{}'.format(seasons_a[i],seasons_b[i])
+            else:
+                seasons_p = '{}-{}'.format(seasons_a[i],seasons_b[i])
+        
+        figtit = '{} \n {}'.format(dbName_pl,seasons_p)
         plot_histo_single(ddb,newvar,fig=fig,ax=ax,figtit=figtit)
     
         ax.grid(visible=True)
