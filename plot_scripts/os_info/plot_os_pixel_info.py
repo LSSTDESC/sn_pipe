@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 from sn_plotter_metrics.plot4metric import multiplot_dist
 from sn_plotter_metrics.plot4metric import plotMollview_seasons
 from sn_plotter_os_info.os_info_util import load_sel_dust,get_df_diff
+from sn_plotter_os_info.os_info_util import correct_year_frac,sel_years
 import numpy as np
 import healpy as hp
 #import glob
@@ -897,55 +898,7 @@ def tag_hotspot(df,ra=224,dec=-29,width=20.,varx='nvisits'):
         
     plt.show()
     
-def correct_year_frac(sel):
-    """
-    rounding year frac
 
-    Parameters
-    ----------
-    sel : pandas df
-        Data to process.
-
-    Returns
-    -------
-    sel : pandas df
-        Output data.
-
-    """    
-    if 'year_frac' in sel.columns:
-        sel['year_frac'] -= 1
-        sel['year'] = sel['year'].astype(float)
-        sel = sel.round({'year':1,'year_frac':1})
-    
-    return sel
-    
-def sel_years(sel):
-    """
-    year selection
-
-    Parameters
-    ----------
-    sel : pandas df
-        Data to process.
-
-    Returns
-    -------
-    sel : pandas df
-        Data to process.
-
-    """
-    if 'year_frac' in sel.columns:
-        #tag_hotspot(sel)
-
-        #plot_nvisits_cumsum(sel)
-
-        #remove hot spots
-        print(sel[['year_frac','year']])
-
-        idx = sel['year_frac'] == sel['year']
-        sel = sel[idx]
-        
-    return sel
 
 def get_season(seasons):
     """
