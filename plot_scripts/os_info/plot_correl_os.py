@@ -6,7 +6,7 @@ Created on Fri Dec 18 09:51:01 2026
 @author: philippe.gris@clermont.in2p3.fr
 """
 from optparse import OptionParser
-from sn_plotter_os_info.os_info_util import load_sel_dust
+from sn_plotter_os_info.os_info_util import load_sel_dust,get_df_diff
 import pandas as pd
 
 def load_sn_data(dataDir,dbName):
@@ -97,6 +97,15 @@ print(dbNames)
 #load pixel data
 df_pixel = load_sel_dust(pixelDir,set(dbNames),fields,fieldType,
                    nside=nside,ebvofMW_max=ebvofMW_max)
+#get the diff
+thevar = 'nvisits_u'
+seasonl = range(1,11)
+seasons = dict(zip(dbNames,[1,1]))
+
+df_pix_diff,dbName,dbName_pl,newvar = get_df_diff(df_pixel,dbNames,seasons,thevar)
+
+print(df_pix_diff)
+
 #load sn_data
 df_sn = load_sn_datas(snDir, dbNames)
 
